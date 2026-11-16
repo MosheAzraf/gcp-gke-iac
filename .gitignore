@@ -1,0 +1,8 @@
+# Local Terraform files
+.terraform/
+*.tfvars
+*.tfvars.json
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
