@@ -1,0 +1,16 @@
+# Project instructions
+
+## Goals and architecture
+
+- Build a temporary Google Cloud lab to practice Terraform, GKE, Kubernetes, and GitOps. Use one GCP project, one region, and one GKE Autopilot cluster.
+- Keep cloud infrastructure in `terraform/` and Kubernetes manifests and Argo CD configuration in `kubernetes/`. Use a repeatable manual Argo CD bootstrap. GitHub Actions builds and publishes the application image, and Argo CD deploys it from Git.
+- Use private GKE nodes and Workload Identity Federation for GKE. Verify that the demo workload can read from its test bucket and that writes are denied.
+- Keep the lab small and estimate costs before provisioning, including Autopilot workloads and Cloud NAT. The project owner creates the GCP project manually and runs Terraform apply and destroy. Verify cleanup at the end of each lab run.
+
+## Working agreement
+
+- Plan one step at a time. Explain the technical decisions, tradeoffs, and acceptance checks before implementation.
+- Get explicit approval before creating, editing, or deleting files or resources. This includes updates to this file and the learning log. Carry out approved work within the agreed scope.
+- Write all repository content in English.
+- Use Application Default Credentials for local Terraform authentication and keep Terraform state local. Avoid service account keys. Supply real project and region values through the ignored local `terraform/terraform.tfvars`. Keep secrets and credentials out of Terraform files and Git. Verify that local variable files, state, and saved plans are ignored, and track the provider lock file.
+- After a practical milestone is completed and verified, propose a short entry in `docs/learning-log.md` covering what was implemented, the key decision, and what was learned. Keep planning discussions in the chat.
