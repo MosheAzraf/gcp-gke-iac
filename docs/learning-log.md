@@ -11,3 +11,9 @@
 - **Implemented** — Applied nine Terraform resources for the VPC, subnet, node service account, IAM grant, and five APIs. Confirmed a subsequent plan reported no changes and verified subnet settings and the IAM grant with gcloud.
 - **Decision** — Use a dedicated network with Private Google Access and a Pod secondary range. Grant the node identity only `roles/container.defaultNodeServiceAccount` and keep managed APIs enabled on destroy.
 - **Learned** — A repeat plan checks convergence after apply, while targeted gcloud queries verify the deployed network settings and assigned role.
+
+## 2026-11-19 — GKE Autopilot cluster
+
+- **Implemented** — Created the Autopilot cluster using the existing network and node identity. Verified private nodes, the Workload Identity pool, DNS access with IP endpoints disabled, kubectl connectivity, and a subsequent plan with no changes.
+- **Decision** — Use the Regular release channel and disable deletion protection for temporary deployments. Defer internet egress configuration until it is required.
+- **Learned** — kubectl requires gke-gcloud-auth-plugin to be available on PATH. Adding the Google Cloud SDK bin directory resolved authentication in the current terminal session.
