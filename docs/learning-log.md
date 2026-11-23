@@ -23,3 +23,9 @@
 - **Implemented** — Installed non-HA Argo CD with Helm chart 10.18.2 and verified four Ready Pods without restarts, UI access through port-forward, and private repository access using a read-only SSH deploy key.
 - **Decision** — Keep installation settings in `k8s/argocd/values.yaml` and manage Argo CD manually with Helm. Use ClusterIP access and keep repository credentials outside Git and Terraform.
 - **Learned** — Helm deploys to the active Kubernetes context. Autopilot preserved the active containers' requests of 0.7 vCPU and 768Mi memory in total; idle usage was lower, with synchronization load still to be measured.
+
+## 2026-11-23 — NGINX GitOps validation
+
+- **Implemented** — Recreated the infrastructure with Cloud NAT, verified network settings and a no-change Terraform plan, and deployed NGINX through Argo CD after server-side dry-run checks. Confirmed Synced and Healthy status and HTTP access through port-forward.
+- **Verified** — Self-Heal restored one replica after manual scaling. Commit `6b7e9a8` synchronized two Ready replicas from Git, and revert `97adb71` restored one Ready replica. Both revisions reached Synced and Healthy status.
+- **Learned** — Git is the desired-state source for both deployments and rollback. Added recovery and cleanup instructions to the README. Workload Identity permission testing remains for the next session; infrastructure cleanup is pending.
