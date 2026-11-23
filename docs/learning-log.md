@@ -17,3 +17,9 @@
 - **Implemented** — Created the Autopilot cluster using the existing network and node identity. Verified private nodes, the Workload Identity pool, DNS access with IP endpoints disabled, kubectl connectivity, and a subsequent plan with no changes.
 - **Decision** — Use the Regular release channel and disable deletion protection for temporary deployments. Defer internet egress configuration until it is required.
 - **Learned** — kubectl requires gke-gcloud-auth-plugin to be available on PATH. Adding the Google Cloud SDK bin directory resolved authentication in the current terminal session.
+
+## 2026-11-23 — Argo CD installation
+
+- **Implemented** — Installed non-HA Argo CD with Helm chart 10.18.2 and verified four Ready Pods without restarts, UI access through port-forward, and private repository access using a read-only SSH deploy key.
+- **Decision** — Keep installation settings in `k8s/argocd/values.yaml` and manage Argo CD manually with Helm. Use ClusterIP access and keep repository credentials outside Git and Terraform.
+- **Learned** — Helm deploys to the active Kubernetes context. Autopilot preserved the active containers' requests of 0.7 vCPU and 768Mi memory in total; idle usage was lower, with synchronization load still to be measured.
