@@ -3,7 +3,7 @@
 ## Goals and architecture
 
 - Build a temporary Google Cloud lab to practice Terraform, GKE, Kubernetes, and GitOps. Use one GCP project, one region, and one GKE Autopilot cluster.
-- Keep cloud infrastructure in `terraform/` and Kubernetes manifests and Argo CD configuration in `kubernetes/`. Use a repeatable manual Argo CD bootstrap. GitHub Actions builds and publishes the application image, and Argo CD deploys it from Git.
+- Keep cloud infrastructure in `terraform/`, application Kubernetes manifests in `k8s/apps/`, and Argo CD Application resources in `k8s/argocd/`. Create directories and files incrementally as needed. Use a repeatable manual Argo CD bootstrap. GitHub Actions builds and publishes the application image, and Argo CD deploys it from Git.
 - Use private GKE nodes and Workload Identity Federation for GKE. Verify that the demo workload can read from its test bucket and that writes are denied.
 - Keep the lab small and estimate costs before provisioning, including Autopilot workloads and Cloud NAT. The project owner creates the GCP project manually and runs Terraform apply and destroy. Verify cleanup at the end of each lab run.
 
