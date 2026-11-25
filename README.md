@@ -1,6 +1,23 @@
 # GKE infrastructure and GitOps
 
-A temporary GKE Autopilot environment for practicing Terraform, Kubernetes, Helm, and Argo CD. Terraform manages private nodes, a dedicated network, Cloud NAT, node IAM, and required APIs. Argo CD is installed manually with Helm and deploys NGINX from Git.
+A temporary GKE Autopilot environment for practicing Terraform, Kubernetes, Helm, and Argo CD. Terraform manages private nodes, a dedicated network, Cloud NAT, node IAM, and required APIs. Argo CD is installed manually with Helm. A root Application manages child Applications that deploy external Helm charts using values from this repository.
+
+## Kubernetes configuration
+
+```text
+k8s/
+├── argocd/
+│   ├── app.yaml
+│   └── values.yaml
+└── apps/
+    └── nginx/
+        ├── app.yaml
+        └── values.yaml
+```
+
+The root Application scans `k8s/apps/` recursively and includes only `*/app.yaml`. Each child Application combines a pinned external chart with its values from Git. NGINX uses CloudPirates chart `0.16.18` and the pinned unprivileged NGINX image. Its values preserve resource requests, probes, a read-only root filesystem, and ClusterIP access. The chart supplies writable temporary volumes, bounded by a `64Mi` ephemeral-storage limit, and a ServiceAccount with token automount disabled.
+
+Root and child Applications use automatic synchronization, Self-Heal, Prune, and cascading deletion finalizers. Removing a child Application from Git deletes its managed resources. Deleting the root cascades through its children. The root permits an empty application list so removing the last child also takes effect. Restrict repository write access to trusted administrators.
 
 ## Prerequisites
 
@@ -73,17 +90,21 @@ In Argo CD, open Settings, Repositories, and Connect Repo. Select SSH, use the r
 
 ```bash
 kubectl apply -f k8s/argocd/app.yaml
-kubectl -n argocd get application nginx -w
+kubectl -n argocd get applications root,nginx -w
 ```
 
-Wait for Synced and Healthy, then stop the watch with Ctrl+C.
+The root creates the NGINX Application, which then deploys its Helm chart. If the first watch reports that NGINX is not found, wait for the root to synchronize and rerun it. Confirm the root is Synced and NGINX is Synced and Healthy, then stop the watch with Ctrl+C.
 
 ```bash
 kubectl -n nginx get pods,svc
 kubectl -n nginx port-forward svc/nginx 8081:80
 ```
 
-Open `http://localhost:8081` and confirm the NGINX page loads. Argo CD creates the `nginx` namespace during synchronization. Manual server-side dry-run checks of the workload manifests require that namespace to exist first.
+Open `http://localhost:8081` and confirm the NGINX page loads. Argo CD creates the `nginx` namespace during synchronization. For manual server-side dry-run checks, render the pinned chart with `k8s/apps/nginx/values.yaml` and ensure the target namespace exists.
+
+### Transition from the previous NGINX manifests
+
+Use this layout on the recreated cluster before restoring the previous NGINX Application. The Helm chart uses a different Deployment selector, which Kubernetes treats as immutable. If the previous Deployment has already been restored, review and replace that Deployment before syncing the new chart. Keep the Application name `nginx` when the root takes over its management.
 
 ## End the session
 
