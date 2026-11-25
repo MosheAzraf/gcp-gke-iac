@@ -29,3 +29,15 @@
 - **Implemented** — Recreated the infrastructure with Cloud NAT, verified network settings and a no-change Terraform plan, and deployed NGINX through Argo CD after server-side dry-run checks. Confirmed Synced and Healthy status and HTTP access through port-forward.
 - **Verified** — Self-Heal restored one replica after manual scaling. Commit `6b7e9a8` synchronized two Ready replicas from Git, and revert `97adb71` restored one Ready replica. Both revisions reached Synced and Healthy status.
 - **Learned** — Git is the desired-state source for both deployments and rollback. Added recovery and cleanup instructions to the README. Workload Identity permission testing remains for the next session; infrastructure cleanup is pending.
+
+## 2026-11-25 — App of Apps and dependency management
+
+- **Implemented** — Recreated the environment and replaced direct NGINX manifests with CloudPirates Helm chart 0.16.18 and Git-hosted values. A root Application discovers child Applications through `*/app.yaml`. Root and NGINX reached Synced and Healthy.
+- **Learned** — Autopilot requires ephemeral storage requests and limits to match. Setting both to 64Mi resolved repeated NGINX OutOfSync reconciliation. Cascading deletion is configured through Application finalizers and awaits a separate deletion test.
+- **Configured** — Added Renovate configuration restricted to `k8s/**`, with Argo CD file discovery and manual merging. Hosted scanning and update PR creation remain to be verified.
+
+## 2026-11-25 — Workload Identity access validation
+
+- **Implemented** — Terraform granted `roles/container.clusterViewer` directly to the `workload-identity/gke-access-check` Kubernetes ServiceAccount principal and managed the IAM Service Account Credentials API. Argo CD deployed the ServiceAccount and one-time Job through Helm.
+- **Verified** — The Job discovered one GKE cluster and read its metadata, then confirmed Compute denied `compute.instances.list` because the permission was absent. The Job completed successfully and Argo CD reported Synced and Healthy.
+- **Learned** — Workload Identity Federation provides short-lived credentials without service account keys or an additional Google Service Account. A completed regular Job remains Healthy and does not rerun during ordinary synchronization.
