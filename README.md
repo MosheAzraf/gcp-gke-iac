@@ -10,7 +10,10 @@ k8s/
 │   ├── app.yaml
 │   └── values.yaml
 └── apps/
-    └── nginx/
+    ├── nginx/
+    │   ├── app.yaml
+    │   └── values.yaml
+    └── workload-identity/
         ├── app.yaml
         └── values.yaml
 ```
@@ -39,7 +42,7 @@ terraform -chdir=terraform plan -input=false
 terraform -chdir=terraform apply
 ```
 
-Review the plan and estimated costs before confirming apply. A complete recreation currently manages 12 Terraform resources. Cloud NAT and GKE workloads incur charges while the environment exists.
+Review the plan and estimated costs before confirming apply. A complete recreation with the Workload Identity exercise manages 14 Terraform resources. Cloud NAT and GKE workloads incur charges while the environment exists.
 
 ### Connect to GKE
 
@@ -140,6 +143,22 @@ Confirm that the cluster, its compute resources, `gke-router`, `gke-vpc`, `gke-s
 
 Review Billing reports filtered to the project after reporting has caught up. These resource checks cover the infrastructure used here; other manually created services require their own checks.
 
-## Next session
+## Workload Identity access checks
 
-Follow the restoration steps above, then plan a separate Workload Identity exercise using a Kubernetes ServiceAccount and a one-time Job. Verify allowed GKE metadata access and denied Compute access with minimum IAM permissions.
+Terraform grants `roles/container.clusterViewer` directly to the Workload Identity Federation principal for `workload-identity/gke-access-check`. The node service account remains separate. Terraform also manages the IAM Service Account Credentials API. Apply these changes before publishing the new Application files to the branch watched by Argo CD.
+
+The root automatically discovers `k8s/apps/workload-identity/app.yaml`. This child uses app-template chart `5.3.0` and its values from Git to create the Kubernetes ServiceAccount and a regular Job named `gke-access-check`. The Python image is pinned by digest. The Job gets its project and short-lived credentials from the GKE metadata server, discovers exactly one cluster, reads its metadata, and verifies that Compute rejects `compute.instances.list` with an IAM permission error. Zero or multiple clusters, incomplete discovery, authentication failures, network failures, and unrelated API errors fail the check. Credentials and API response bodies are kept out of logs.
+
+The Job explicitly enables service account token automount, runs as a non-root user with a read-only root filesystem, and has a five-minute deadline and two retries. Its ephemeral storage request and limit are both `64Mi` to match Autopilot requirements.
+
+After separately approving and applying Terraform changes, publish the Application and values, then inspect the result with read-only commands.
+
+```bash
+kubectl -n workload-identity get job gke-access-check
+kubectl -n workload-identity logs job/gke-access-check
+kubectl -n argocd get application workload-identity
+```
+
+Successful checks end with `PASS: Workload Identity access checks completed.` The Job remains Complete and Argo CD reports it Healthy. There are no Argo CD hooks or TTL cleanup, so ordinary synchronization leaves the completed Job in place. Recreating the cluster creates a new Job and runs the checks again.
+
+Job Pod templates are immutable. Changing the image, script, or Pod settings after the Job exists requires a separately approved Job replacement. If a run fails, diagnose its logs and IAM configuration before replacing it. Terraform apply/destroy and any cloud deployment remain manual, approved steps.

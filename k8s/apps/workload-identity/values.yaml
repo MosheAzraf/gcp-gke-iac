@@ -1,0 +1,165 @@
+serviceAccount:
+  access-check:
+    forceRename: gke-access-check
+    automountServiceAccountToken: true
+
+controllers:
+  access-check:
+    type: job
+    forceRename: gke-access-check
+    serviceAccount:
+      identifier: access-check
+    job:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      completions: 1
+      parallelism: 1
+    pod:
+      restartPolicy: Never
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      access-check:
+        image:
+          repository: docker.io/library/python
+          tag: 3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            memory: 128Mi
+            ephemeral-storage: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        command:
+          - python
+          - -B
+          - -u
+          - -c
+        args:
+          - |
+            import json
+            import sys
+            import time
+            from urllib.error import HTTPError, URLError
+            from urllib.parse import quote
+            from urllib.request import ProxyHandler, Request, build_opener
+
+            METADATA = "http://metadata.google.internal/computeMetadata/v1/"
+            OPENER = build_opener(ProxyHandler({}))
+
+            def request(url, headers):
+                try:
+                    with OPENER.open(Request(url, headers=headers), timeout=10) as response:
+                        return response.status, response.read()
+                except HTTPError as error:
+                    return error.code, error.read()
+                except (URLError, TimeoutError, OSError):
+                    return None, b""
+
+            def error_reasons(body):
+                error = json.loads(body).get("error", {})
+                return {detail.get("reason") for detail in error.get("details", [])}
+
+            def successful_get(url, headers, label, wait_seconds):
+                deadline = time.monotonic() + wait_seconds
+                while True:
+                    status, body = request(url, headers)
+                    if status == 200:
+                        return body
+                    if status == 403 and "SERVICE_DISABLED" in error_reasons(body):
+                        raise RuntimeError(label + ": API is disabled.")
+                    retryable = status is None or status in (403, 429, 500, 502, 503, 504)
+                    if not retryable or time.monotonic() >= deadline:
+                        raise RuntimeError(label + ": request failed (HTTP " + str(status) + ").")
+                    time.sleep(3)
+
+            def main():
+                metadata_headers = {"Metadata-Flavor": "Google"}
+                project = successful_get(
+                    METADATA + "project/project-id", metadata_headers,
+                    "Project discovery", 30,
+                ).decode().strip()
+                if not project:
+                    raise RuntimeError("Project discovery returned an empty ID.")
+                token_data = json.loads(successful_get(
+                    METADATA + "instance/service-accounts/default/token",
+                    metadata_headers, "Workload authentication", 30,
+                ))
+                headers = {"Authorization": "Bearer " + token_data["access_token"]}
+                project_path = quote(project, safe="")
+                cluster_url = (
+                    "https://container.googleapis.com/v1/projects/"
+                    + project_path + "/locations/-/clusters"
+                )
+                result = json.loads(successful_get(
+                    cluster_url, headers, "GKE cluster discovery", 90,
+                ))
+                if result.get("missingZones"):
+                    raise RuntimeError("GKE cluster discovery returned incomplete results.")
+                clusters = result.get("clusters", [])
+                if len(clusters) != 1:
+                    raise RuntimeError("Expected exactly one GKE cluster.")
+                cluster = clusters[0]
+                detail_url = (
+                    "https://container.googleapis.com/v1/projects/" + project_path
+                    + "/locations/" + quote(cluster["location"], safe="")
+                    + "/clusters/" + quote(cluster["name"], safe="")
+                )
+                details = json.loads(successful_get(
+                    detail_url, headers, "GKE cluster read", 30,
+                ))
+                if details.get("name") != cluster["name"]:
+                    raise RuntimeError("GKE cluster read returned an unexpected resource.")
+                print("PASS: discovered one GKE cluster and read its metadata.")
+
+                compute_url = (
+                    "https://compute.googleapis.com/compute/v1/projects/"
+                    + project_path + "/aggregated/instances"
+                )
+                deadline = time.monotonic() + 30
+                while True:
+                    status, body = request(compute_url, headers)
+                    if status is not None and status not in (429, 500, 502, 503, 504):
+                        break
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("Compute permission check could not reach the API.")
+                    time.sleep(3)
+                if status != 403:
+                    raise RuntimeError("Expected a Compute IAM denial (HTTP " + str(status) + ").")
+                error = json.loads(body).get("error", {})
+                permission = "compute.instances.list"
+                reasons = error_reasons(body)
+                permission_denied = (
+                    ("Required '" + permission + "' permission") in error.get("message", "")
+                    or any(
+                        detail.get("reason") == "IAM_PERMISSION_DENIED"
+                        and detail.get("metadata", {}).get("permission") == permission
+                        for detail in error.get("details", [])
+                    )
+                )
+                if "SERVICE_DISABLED" in reasons or not permission_denied:
+                    raise RuntimeError("Compute returned 403 without the expected IAM denial.")
+                print("PASS: Compute denied compute.instances.list as expected.")
+                print("PASS: Workload Identity access checks completed.")
+
+            if __name__ == "__main__":
+                try:
+                    main()
+                except Exception as error:
+                    if isinstance(error, RuntimeError):
+                        print("FAIL: " + str(error), file=sys.stderr)
+                    else:
+                        print("FAIL: unexpected response or validation error.", file=sys.stderr)
+                    sys.exit(1)
