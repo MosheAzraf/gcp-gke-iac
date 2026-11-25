@@ -3,7 +3,7 @@ fullnameOverride: nginx
 image:
   registry: ghcr.io
   repository: nginx/nginx-unprivileged
-  tag: 1.30.7-alpine-slim@sha256:8432c57ac86f178741af2b89948bd9087cb9df1c415bc1ab4d23735c4f0e3e61
+  tag: 1.31.10-alpine-slim@sha256:f4afc48254dc77ea692ec6979d220e5b1176331c636a4d51c502ffdded6789bd
 
 replicaCount: 1
 
