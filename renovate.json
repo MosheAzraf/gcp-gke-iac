@@ -1,0 +1,8 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "includePaths": ["k8s/**"],
+  "automerge": false,
+  "argocd": {
+    "managerFilePatterns": ["/^k8s\\/.*\\/app\\.yaml$/"]
+  }
+}
