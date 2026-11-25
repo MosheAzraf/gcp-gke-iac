@@ -10,7 +10,7 @@ spec:
   sources:
     - repoURL: registry-1.docker.io/cloudpirates
       chart: nginx
-      targetRevision: 0.16.18
+      targetRevision: 0.16.19
       helm:
         releaseName: nginx
         valueFiles:
