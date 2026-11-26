@@ -33,7 +33,7 @@ Automatic synchronization, Self-Heal, and Prune are configured. NGINX deployment
 
 ## Terraform CI
 
-GitHub Actions runs on relevant pull requests and supports manual dispatch. An Ubuntu runner executes `terraform fmt -check -recursive`, `terraform init -backend=false -input=false -lockfile=readonly`, and `terraform validate -no-color` with read-only repository permissions.
+GitHub Actions runs on every pull request targeting `main`, including documentation-only changes, and supports manual dispatch. An Ubuntu runner executes `terraform fmt -check -recursive`, `terraform init -backend=false -input=false -lockfile=readonly`, and `terraform validate -no-color` with read-only repository permissions.
 
 Pull-request and manual runs passed. CI requires no GCP credentials and runs no plan or apply.
 

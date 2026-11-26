@@ -265,7 +265,9 @@ gh run watch RUN_ID --exit-status
 gh run view RUN_ID
 ```
 
-Formatting, initialization with `-lockfile=readonly`, and validation must all pass. Pull requests changing `terraform/**` or the workflow itself trigger the same checks. Other paths alone do not. CI uses `contents: read`, no cloud credentials, and no plan or apply. The lock file includes macOS ARM64 and Linux AMD64 checksums.
+Formatting, initialization with `-lockfile=readonly`, and validation must all pass. Every pull request targeting `main` triggers the same checks, including documentation-only changes. CI uses `contents: read`, no cloud credentials, and no plan or apply. The lock file includes macOS ARM64 and Linux AMD64 checksums.
+
+Branch Protection is not enabled. If your GitHub plan supports protection for this private repository, require the `Terraform CI` check before merging. The current account requires an upgrade to GitHub Pro or a public repository to enable this feature; this guide does not change repository visibility or account settings.
 
 ## 11. Configure Renovate — GitHub, first setup only
 
