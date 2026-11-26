@@ -41,3 +41,9 @@
 - **Implemented** — Terraform granted `roles/container.clusterViewer` directly to the `workload-identity/gke-access-check` Kubernetes ServiceAccount principal and managed the IAM Service Account Credentials API. Argo CD deployed the ServiceAccount and one-time Job through Helm.
 - **Verified** — The Job discovered one GKE cluster and read its metadata, then confirmed Compute denied `compute.instances.list` because the permission was absent. The Job completed successfully and Argo CD reported Synced and Healthy.
 - **Learned** — Workload Identity Federation provides short-lived credentials without service account keys or an additional Google Service Account. A completed regular Job remains Healthy and does not rerun during ordinary synchronization.
+
+## 2026-11-26 — Terraform CI and project documentation
+
+- **Implemented** — Added Terraform CI on Ubuntu for relevant pull requests and manual dispatch, using Terraform 1.15.1, read-only repository permissions, and formatting, initialization, and validation checks without cloud credentials. Merged PR #4 after successful checks and verified manual dispatch on main.
+- **Fixed** — Added the Linux AMD64 provider checksum alongside macOS ARM64 after CI validation exposed a checksum mismatch. Kept Google provider 8.2.0 and enforced `-lockfile=readonly` during initialization.
+- **Documented** — Simplified the README and added `setup.md` covering first setup, recreation, GitOps verification, and teardown. Checked shell syntax, local links, repository references, and whitespace; full recovery-guide execution remains for the next infrastructure run. No cloud resources were provisioned this session.
