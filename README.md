@@ -37,9 +37,14 @@ GitHub Actions runs on relevant pull requests and supports manual dispatch. An U
 
 Pull-request and manual runs passed. CI requires no GCP credentials and runs no plan or apply.
 
+## Development Workflow
+
+The repository includes a project-local [`git-review` skill](.agents/skills/git-review/SKILL.md) for reviewing Git changes before committing. It reports actionable findings without modifying files or Git state.
+
 ## Repository Structure
 
 ```text
+.agents/skills/      Project-local Codex skills
 .github/workflows/   Terraform CI
 terraform/           Google Cloud infrastructure
 k8s/
