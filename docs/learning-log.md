@@ -47,3 +47,9 @@
 - **Implemented** — Added Terraform CI on Ubuntu for relevant pull requests and manual dispatch, using Terraform 1.15.1, read-only repository permissions, and formatting, initialization, and validation checks without cloud credentials. Merged PR #4 after successful checks and verified manual dispatch on main.
 - **Fixed** — Added the Linux AMD64 provider checksum alongside macOS ARM64 after CI validation exposed a checksum mismatch. Kept Google provider 8.2.0 and enforced `-lockfile=readonly` during initialization.
 - **Documented** — Simplified the README and added `setup.md` covering first setup, recreation, GitOps verification, and teardown. Checked shell syntax, local links, repository references, and whitespace; full recovery-guide execution remains for the next infrastructure run. No cloud resources were provisioned this session.
+
+## 2026-11-26 — CI readiness for branch protection
+
+- **Implemented** — Removed Terraform CI path filters and restricted its pull request target to `main`, so documentation-only changes also receive the check. Manual dispatch, validation commands, versions, and read-only permissions remain unchanged. Merged PR #6 after all three Terraform checks passed.
+- **Learned** — A required workflow skipped by path filtering can leave a pull request blocked with a pending check. Running this short validation workflow for every pull request to `main` avoids that gap.
+- **Limitation** — GitHub returned HTTP 403 stating that Branch Protection requires GitHub Pro or a public repository for this account. The repository remains private; no protection, account, or cloud settings were changed. This documentation-only pull request tests the updated CI trigger separately.
