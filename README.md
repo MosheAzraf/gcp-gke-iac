@@ -12,6 +12,54 @@ See [Setup and Recovery](setup.md) for installation, recreation, and cleanup ins
 
 The owner creates the GCP project manually and runs Terraform apply and destroy. State stays local. Cloud NAT provides internet egress, including GitHub access.
 
+## Project Lifecycle
+
+```mermaid
+flowchart TB
+    subgraph prepare["Prepare once"]
+        direction LR
+        project["Create GCP project and link Billing"]
+        config["Configure ADC and local Terraform inputs"]
+        project --> config
+    end
+
+    subgraph session["Run a session"]
+        checks["Validate Terraform<br/>Review plan and costs"]
+        provision["Manual Terraform apply"]
+        bootstrap["Manual Argo CD Helm install<br/>Reconnect SSH deploy key"]
+        root["Manually apply root Application"]
+        sync["Argo CD GitOps sync<br/>NGINX and Workload Identity Job"]
+        verify["Verify application health<br/>and least-privilege access"]
+        checks --> provision --> bootstrap --> root --> sync --> verify
+    end
+
+    subgraph cleanup["End and repeat"]
+        direction LR
+        destroy["Manual Terraform destroy"]
+        audit["Verify empty state<br/>and resource cleanup"]
+        destroy --> audit
+    end
+
+    config --> checks
+    verify --> destroy
+    audit -->|"Next session"| checks
+
+    pr["Pull request to main<br/>or manual workflow dispatch"]
+    ci["GitHub Actions: fmt, init, validate<br/>No GCP access or deployment"]
+    pr -.-> ci
+
+    classDef preparation fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    classDef execution fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef teardown fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    classDef validation fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    class project,config preparation
+    class checks,provision,bootstrap,root,sync,verify execution
+    class destroy,audit teardown
+    class pr,ci validation
+```
+
+The GCP project, repository, and local configuration persist between sessions. Argo CD and its applications are restored after each infrastructure recreation. CI validates changes independently of the cloud lifecycle.
+
 ## Technologies
 
 Google Cloud, GKE Autopilot, Terraform, Kubernetes, Helm, Argo CD, GitHub Actions, and hosted Renovate. Renovate configuration is limited to `k8s/`, with automatic merging disabled.
