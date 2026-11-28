@@ -83,6 +83,10 @@ Google Cloud, GKE Autopilot, Terraform, Kubernetes, Helm, Argo CD, GitHub Action
 - A read-only SSH deploy key provides Argo CD access to the private repository. Credentials, local variable files, Terraform state, and saved plans stay outside Git.
 - NGINX runs as non-root with a read-only root filesystem, health probes, resource settings, and ClusterIP access.
 
+### Why Workload Identity?
+
+This exercise demonstrates how Kubernetes workloads access Google Cloud APIs using their own identity and short-lived credentials, without service account keys. A one-time Job receives permission to read GKE cluster metadata and verifies that Compute instance listing is denied. Testing both allowed and denied operations demonstrates least privilege beyond simply enabling authentication.
+
 ## GitOps
 
 A root Argo CD Application discovers child Applications under `k8s/apps/`. Each child combines a pinned external Helm chart with Git-hosted values using multiple sources.
@@ -112,3 +116,7 @@ k8s/
 docs/                Learning log
 renovate.json        Kubernetes dependency update configuration
 ```
+
+## License
+
+Licensed under the [MIT License](LICENSE).

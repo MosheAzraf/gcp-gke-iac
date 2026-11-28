@@ -1,5 +1,7 @@
 # Setup
 
+Commands target macOS with Homebrew. Your GCP account needs permission to manage GKE, networking, service accounts, project IAM, and APIs.
+
 ## One-time preparation
 
 Create a GCP project manually and link Billing. Install [Homebrew](https://brew.sh/), then:
@@ -32,6 +34,14 @@ gh repo clone MosheAzraf/gcp-gke-iac
 cd gcp-gke-iac
 ```
 
+**Using your own fork:** fork this repository and clone your fork instead. Replace every Git `repoURL` in these files with your fork's SSH URL, then commit and push those changes to your fork's `main` before deployment:
+
+- `k8s/argocd/app.yaml`
+- `k8s/apps/nginx/app.yaml`
+- `k8s/apps/workload-identity/app.yaml`
+
+Keep external Helm chart URLs unchanged. Use your own GCP project, ADC login, and SSH deploy key; never request or reuse the original owner's credentials. In Argo CD, connect your fork's URL instead of the example below. Forks also need their own Renovate installation if desired.
+
 Create the ignored local `terraform/terraform.tfvars`:
 
 ```hcl
@@ -50,6 +60,8 @@ pbcopy < ~/.ssh/gcp-gke-iac-argocd.pub
 
 ## Start a session
 
+After destroy, skip one-time preparation and use your existing checkout and local variable file. If authentication has expired, repeat `gcloud auth login` and/or `gcloud auth application-default login` as needed.
+
 From the repository root, review the plan and costs before confirming apply:
 
 ```bash
@@ -61,7 +73,9 @@ terraform -chdir=terraform apply
 
 ### Configure Argo CD
 
-The script connects to GKE, installs Argo CD, and opens **https://localhost:8082**. Leave it waiting at the prompt. In another terminal, retrieve the password and copy the existing private key:
+The script connects to GKE, installs Argo CD, and opens **https://localhost:8082**. Leave it waiting at the prompt. If port 8082 is occupied, rerun with `ARGOCD_LOCAL_PORT=8083 ./scripts/deploy-argocd.sh`.
+
+In another terminal, retrieve the initial password and copy the existing private key:
 
 ```bash
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
@@ -69,7 +83,9 @@ printf '\n'
 pbcopy < ~/.ssh/gcp-gke-iac-argocd
 ```
 
-Sign in as **admin**. In Settings → Repositories → Connect Repo, choose **SSH**, project **default**, URL **`git@github.com:MosheAzraf/gcp-gke-iac.git`**, and paste the private key. Leave other options unchanged, with Skip server verification disabled. Reuse the connection if already Successful.
+Sign in as **admin**. If you already changed its password, use that password instead; the deleted initial Secret is not recreated for an existing installation.
+
+In Settings → Repositories → Connect Repo, choose **SSH**, project **default**, URL **`git@github.com:MosheAzraf/gcp-gke-iac.git`**, and paste the private key. Leave other options unchanged, with Skip server verification disabled. Reuse the connection if already Successful.
 
 Change the initial admin password in the UI, then remove its Secret and clear the clipboard:
 
