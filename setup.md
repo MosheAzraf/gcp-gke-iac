@@ -42,12 +42,20 @@ cd gcp-gke-iac
 
 Keep external Helm chart URLs unchanged. Use your own GCP project, ADC login, and SSH deploy key; never request or reuse the original owner's credentials. In Argo CD, connect your fork's URL instead of the example below. Forks also need their own Renovate installation if desired.
 
-Create the ignored local `terraform/terraform.tfvars`:
+Create `terraform/terraform.tfvars` manually from the repository root:
+
+```bash
+nano terraform/terraform.tfvars
+```
+
+Set `project_id` to your existing GCP project ID (not its display name) and `region` to the region where you want to deploy GKE:
 
 ```hcl
 project_id = "YOUR_PROJECT_ID"
 region     = "YOUR_REGION"
 ```
+
+Both variables are required and have no defaults. Save the file before running Terraform. It is ignored by Git and must remain local.
 
 Keep credentials and Terraform state outside Git. Reuse the existing SSH deploy key. If you do not have one, create it with an empty passphrase and add its public key to GitHub → Settings → Deploy keys, without write access:
 
