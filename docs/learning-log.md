@@ -53,3 +53,10 @@
 - **Implemented** — Removed Terraform CI path filters and restricted its pull request target to `main`, so documentation-only changes also receive the check. Manual dispatch, validation commands, versions, and read-only permissions remain unchanged. Merged PR #6 after all three Terraform checks passed.
 - **Learned** — A required workflow skipped by path filtering can leave a pull request blocked with a pending check. Running this short validation workflow for every pull request to `main` avoids that gap.
 - **Limitation** — GitHub returned HTTP 403 stating that Branch Protection requires GitHub Pro or a public repository for this account. The repository remains private; no protection, account, or cloud settings were changed. This documentation-only pull request tests the updated CI trigger separately.
+
+
+## 2026-11-28 — Environment recovery validation
+
+- **Verified** — Recreated all 14 Terraform resources, installed Argo CD with Helm, restored private repository SSH access, and applied the root Application. Root, NGINX, and Workload Identity reached Synced and Healthy; NGINX returned HTTP 200.
+- **Verified** — The access-check Job completed with all three PASS messages, confirming GKE metadata access and denial of Compute instance listing.
+- **Learned** — A per-terminal PATH export did not persist across new terminals. A Homebrew bin symlink restored authentication-plugin discovery. Removed the experimental Argo CD skill because its repeated checks made recovery cumbersome; added `scripts/deploy-argocd.sh` to connect to GKE, install Argo CD, open the UI, and deploy the root after manual SSH setup. Installation and port-forward were tested successfully; the run was deliberately stopped before root deployment. The script's post-confirmation deployment and checks remain untested. Infrastructure teardown is pending.

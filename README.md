@@ -12,6 +12,8 @@ See [Setup and Recovery](setup.md) for installation, recreation, and cleanup ins
 
 The owner creates the GCP project manually and runs Terraform apply and destroy. State stays local. Cloud NAT provides internet egress, including GitHub access.
 
+Recovery was verified by restoring the Helm installation and GitOps applications, confirming NGINX HTTP 200 and the Workload Identity access checks.
+
 ## Project Lifecycle
 
 ```mermaid
