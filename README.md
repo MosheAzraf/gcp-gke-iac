@@ -7,12 +7,20 @@ See [Setup and Recovery](setup.md) for installation, recreation, and cleanup ins
 ## Architecture
 
 - **Terraform** manages a dedicated VPC and subnet, Private Google Access, Cloud Router and NAT, GKE Autopilot, IAM permissions, and required APIs.
-- **Argo CD** is installed manually with Helm in a non-HA configuration. UI access uses port-forward.
+- **Argo CD** is installed with Helm through `scripts/deploy-argocd.sh` in a non-HA configuration. UI access uses port-forward; repository SSH setup remains manual.
 - **Applications** use external Helm charts with values stored in Git: NGINX and a one-time Workload Identity access-check Job.
 
 The owner creates the GCP project manually and runs Terraform apply and destroy. State stays local. Cloud NAT provides internet egress, including GitHub access.
 
 Recovery was verified by restoring the Helm installation and GitOps applications, confirming NGINX HTTP 200 and the Workload Identity access checks.
+
+## Design Decisions
+
+### Argo CD Access
+
+This single-user learning environment is created for each session and destroyed afterward. Argo CD is accessed locally through `kubectl port-forward` over HTTPS with its self-signed certificate for deployment and validation.
+
+Ingress, public Load Balancers, custom DNS, and managed TLS certificates are intentionally omitted because persistent external access is unnecessary. This keeps infrastructure complexity, costs, and external exposure low.
 
 ## Project Lifecycle
 
@@ -28,8 +36,8 @@ flowchart TB
     subgraph session["Run a session"]
         checks["Validate Terraform<br/>Review plan and costs"]
         provision["Manual Terraform apply"]
-        bootstrap["Manual Argo CD Helm install<br/>Reconnect SSH deploy key"]
-        root["Manually apply root Application"]
+        bootstrap["Run deployment script<br/>Configure repository SSH in UI"]
+        root["Press Enter to deploy root Application"]
         sync["Argo CD GitOps sync<br/>NGINX and Workload Identity Job"]
         verify["Verify application health<br/>and least-privilege access"]
         checks --> provision --> bootstrap --> root --> sync --> verify
@@ -79,7 +87,7 @@ Google Cloud, GKE Autopilot, Terraform, Kubernetes, Helm, Argo CD, GitHub Action
 
 A root Argo CD Application discovers child Applications under `k8s/apps/`. Each child combines a pinned external Helm chart with Git-hosted values using multiple sources.
 
-Automatic synchronization, Self-Heal, and Prune are configured. NGINX deployment, replica changes from Git, recovery from manual scaling, and rollback through Git revert were verified. Argo CD itself remains manually managed through Helm.
+Automatic synchronization, Self-Heal, and Prune are configured. NGINX deployment, replica changes from Git, recovery from manual scaling, and rollback through Git revert were verified. Argo CD itself remains managed through the Helm bootstrap script, outside GitOps.
 
 ## Terraform CI
 
@@ -97,6 +105,7 @@ The repository includes a project-local [`git-review` skill](.agents/skills/git-
 .agents/skills/      Project-local Codex skills
 .github/workflows/   Terraform CI
 terraform/           Google Cloud infrastructure
+scripts/             Argo CD bootstrap and recovery
 k8s/
 ├── argocd/          Argo CD installation values and root Application
 └── apps/            Child Applications and Helm values
